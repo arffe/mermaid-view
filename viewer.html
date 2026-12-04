@@ -53,6 +53,20 @@
 
   let accents = [];                     // subgraph border colours, in turn
 
+  // Mermaid decides to wrap a label when it measures exactly as wide as its
+  // max-width (width === 200). WebKitGTK 2.54.3 (Dec 2026) can report
+  // 200.0000152 instead, so long labels stayed one line tall and were cut
+  // off after the first line. Snap a width that close to the label's
+  // max-width back to the max-width, so the check works again.
+  const measure = Element.prototype.getBoundingClientRect;
+  Element.prototype.getBoundingClientRect = function () {
+    const r = measure.call(this);
+    const max = parseFloat(this.style && this.style.maxWidth);
+    if (max && r.width !== max && Math.abs(r.width - max) < 0.01)
+      return new DOMRect(r.x, r.y, max, r.height);
+    return r;
+  };
+
   // Colours as [r, g, b] from #rrggbb; contrast as in the WCAG guidelines,
   // from 1 (identical) to 21 (black on white).
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

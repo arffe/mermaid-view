@@ -120,6 +120,18 @@ class Showing(unittest.TestCase):
         lines = page.show("gantt\n  title Plan\n  section S\n  T : t1, 2026-01-01, 1d")["info"].splitlines()
         self.assertEqual(lines, ["Plan", "From clipboard · 12:00"])
 
+    def test_long_label_wraps_inside_its_box(self):
+        # Past Mermaid's 200px limit, so it must wrap. WebKitGTK 2.54.3 broke
+        # Mermaid's exact-width check and the text ran out of the box.
+        page.show('flowchart LR\n  A["Syncthing copies the whole vault to every device"]')
+        over = page.call("""
+            const fo = stage.querySelector('.node foreignObject');
+            const range = document.createRange();
+            range.selectNodeContents(fo);
+            const text = range.getBoundingClientRect(), box = fo.getBoundingClientRect();
+            return text.right - box.right;""")
+        self.assertLess(over, 1)
+
     def test_broken_diagram_shows_the_error_and_source(self):
         shown = page.show("flowchart LR\n  A -->\nmore prose")
         self.assertFalse(shown["hasSvg"])
